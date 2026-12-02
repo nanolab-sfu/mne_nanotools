@@ -846,7 +846,7 @@ def preprocess_subject(
     # A pre-tSSS PSD is meaningful only when the selected input is unprocessed.
     if input_state == "raw":
         fig = raw.compute_psd(
-            fmax=200,
+            fmax=np.min(200, int(4 * raw.info["sfreq"] / 2)),
             method="welch",
             picks=["meg"],
             n_fft=int(4 * raw.info["sfreq"]),
@@ -998,7 +998,7 @@ def preprocess_subject(
             psd_title = "Input PSD — already Maxwell/SSS/tSSS processed"
 
         fig = raw.compute_psd(
-            fmax=150,
+            fmax=np.min(150, int(4 * raw.info["sfreq"] / 2)),
             method="welch",
             picks=["meg"],
             n_fft=int(4 * raw.info["sfreq"]),
@@ -1054,7 +1054,7 @@ def preprocess_subject(
         print(f"→ Downsampling to {downsample} Hz")
         raw.resample(downsample)
         raw_erm.resample(downsample)
-        fig = raw.compute_psd(fmax=150,
+        fig = raw.compute_psd(fmax=np.min(150, int(4 * raw.info["sfreq"] / 2)),
             method="welch",
             n_fft=int(4 * raw.info["sfreq"]),     # 4-second window
             n_overlap=int(2 * raw.info["sfreq"]),     # 50% overlap (2-second)
