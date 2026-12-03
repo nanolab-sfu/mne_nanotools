@@ -228,7 +228,7 @@ try:
 
     # Compute normalized PSD and band powers
     bad_intervals = resolve_bad_segments(args.bad_seg, stc_path)
-    _, _, psd_normalized, band_powers = PSD_per_vertex(stc, bands, window_length=args.PSD_win_length, bad_intervals=bad_intervals)
+    psd_all, freqs, psd_normalized, band_powers = PSD_per_vertex(stc, bands, window_length=args.PSD_win_length, bad_intervals=bad_intervals)
     print_memory("after PSD_per_vertex")
 
     # Initialize storage for morphed band powers
@@ -257,7 +257,7 @@ try:
     gc.collect()
 
     # Create and save spectrally resolved stc
-    stc_psd_morph = stc_per_band(morph, psd_normalized, stc, fs_subject)
+    stc_psd_morph = stc_per_band(morph, psd_all, stc, fs_subject)
     print_memory("after morphing PSD; before saving PSD")
     stc_psd_morph.tmin = 0
     stc_psd_morph.tstep = .25

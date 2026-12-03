@@ -284,12 +284,12 @@ try:
 
     # Compute vertex-wise PSD once and reuse it for both atlases.
     bad_intervals = resolve_bad_segments(args.bad_seg, stc_path)
-    _, _, psd_normalized, band_powers = PSD_per_vertex(stc, bands, window_length=args.PSD_win_length, bad_intervals=bad_intervals)
+    psd_all, freqs, psd_normalized, band_powers = PSD_per_vertex(stc, bands, window_length=args.PSD_win_length, bad_intervals=bad_intervals)
     stc_psd = mne.SourceEstimate(
-        data=psd_normalized, vertices=stc.vertices,
+        data=psd_all, vertices=stc.vertices,
         tmin=0, tstep=0.25, subject=fs_subject,
     )
-    del psd_normalized, band_powers
+    del psd_normalized, band_powers, psd_all, freqs
 
     atlases = {
         "DK": ("aparc", "desikan_killiany_parc"),
