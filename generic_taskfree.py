@@ -767,7 +767,7 @@ def preprocess_subject(
     if system_upper == "CTF" and os.path.isfile(os.path.join(meg_dir,f"{subject_id}_{session}_hsp_ready.fif")):
        path2hsp=os.path.join(meg_dir,f"{subject_id}_{session}_hsp_ready.fif")
        print(path2hsp)
-       src_raw = mne.io.read_raw_fif(path2hsp, preload=False)
+       src_raw = mne.io.read_raw_fif(path2hsp, preload=False, allow_maxshield=True)
        fids, hsp, hpi = io_handlers.extract_dig_points(src_raw.info)
        print("→ Adding missing fiducials:", fids.keys(), "HSP:", hsp.shape, "HPI:", hpi.shape)
        raw = io_handlers.inject_dig_into_raw(raw, fids=fids, hsp=hsp, hpi=hpi)
@@ -932,7 +932,7 @@ def preprocess_subject(
                 )
             elif existing_tsss_raw_path is not None:
                 print(f"→ Loading existing tSSS data: {existing_tsss_raw_path}")
-                raw = mne.io.read_raw_fif(existing_tsss_raw_path, preload=True)
+                raw = mne.io.read_raw_fif(existing_tsss_raw_path, preload=True, allow_maxshield=True)
                 selected_tsss_raw_path = existing_tsss_raw_path
             else:
                 print("→ Applying tSSS with movement compensation to resting data...")
@@ -955,7 +955,7 @@ def preprocess_subject(
                 )
             elif existing_tsss_erm_path is not None:
                 print(f"→ Loading existing tSSS ERM: {existing_tsss_erm_path}")
-                raw_erm = mne.io.read_raw_fif(existing_tsss_erm_path, preload=True)
+                raw_erm = mne.io.read_raw_fif(existing_tsss_erm_path, preload=True, allow_maxshield=True)
                 selected_tsss_erm_path = existing_tsss_erm_path
             else:
                 print("→ Applying SSS/tSSS to ERM (without movement compensation)...")
