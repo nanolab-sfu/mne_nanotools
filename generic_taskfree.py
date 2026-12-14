@@ -617,6 +617,8 @@ def preprocess_subject(
     json: bool = False,
     overwrite: bool = False,
     montages_dir: str | None = None,
+    calibration_file: str = "sss_cal.dat",
+    crosstalk_file: str = "ct_sparse.fif",
 ):
     """
     Generic preprocessing pipeline for MEGIN/CTF resting-state data:
@@ -738,8 +740,8 @@ def preprocess_subject(
         raise FileNotFoundError(f"ERM raw file not found: {path2raw_erm}")
 
     # ---- tSSS calibration files ----
-    calibration = os.path.join(tsss_dir, "sss_cal.dat")
-    cross_talk = os.path.join(tsss_dir, "ct_sparse.fif")
+    calibration = os.path.join(tsss_dir, calibration_file)
+    cross_talk = os.path.join(tsss_dir, crosstalk_file)
 
     # ---- Report initialization ----
     report = Report(title=Path(os.path.basename(path2raw)).stem  + "_QC_report", raw_psd=False)
@@ -1870,6 +1872,10 @@ def _parse_args():
     p.add_argument("--task_basename", type=str, default="{sub}_{task}_raw.fif")
     p.add_argument("--erm_basename", type=str, default="{sub}_erm_raw.fif")
     p.add_argument("--tsss_dir", type=str, default="/Users/isaant/Documents/PosDoc/Projects/tsss_params/2023")
+    p.add_argument("--calibration_file", type=str, default="sss_cal.dat",
+                   help="Calibration filename inside --tsss_dir (default: sss_cal.dat).",)
+    p.add_argument("--crosstalk_file", type=str, default="ct_sparse.fif",
+                   help="Crosstalk filename inside --tsss_dir (default: ct_sparse.fif).",)
     p.add_argument("--st_duration", type=float, default=10.0)
     p.add_argument("--sss_erm_st_duration", type=float, default=None)
     p.add_argument("--l_freq", type=float, default=0.5)
@@ -2008,6 +2014,8 @@ if __name__ == "__main__":
         task_basename=args.task_basename,
         erm_basename=args.erm_basename,
         tsss_dir=args.tsss_dir,
+        calibration_file=args.calibration_file,
+        crosstalk_file=args.crosstalk_file,
         st_duration=args.st_duration,
         sss_erm_st_duration=args.sss_erm_st_duration,
         l_freq=args.l_freq,
