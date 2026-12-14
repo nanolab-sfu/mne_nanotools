@@ -1874,7 +1874,8 @@ def _parse_args():
     p.add_argument("--sss_erm_st_duration", type=float, default=None)
     p.add_argument("--l_freq", type=float, default=0.5)
     p.add_argument("--h_freq", type=float, default=200.0)
-    p.add_argument("--line_freqs", type=float, nargs="*", default=[60, 120, 180])
+    p.add_argument("--line_freqs", type=str, nargs="*", default=["60", "120", "180"],
+                    help="Notch frequencies in Hz, separated by spaces or commas.",)
     p.add_argument("--downsample", type=int, default=500)
     p.add_argument("--MAD_window_length", type=float, default=4.0)
     p.add_argument("--PSD_win_length", type=float, default=4.0)
@@ -1918,6 +1919,19 @@ def _parse_args():
     p.add_argument("--json", action = "store_true", help="Only true if .json file with fidutials exists AND was use to generete the coregistation automatically")
     p.add_argument("--overwrite", action = "store_true", help="If called, it will overwrite all the *_tsss.fif, *.stc and report files, allong any other output.")
     args = p.parse_args()
+    tokens = [
+        token
+        for value in args.line_freqs
+        for token in re.split(r"[,\s]+", value.strip())
+        if token
+    ]
+    try:
+        args.line_freqs = [float(token) for token in tokens]
+    except ValueError:
+        p.error(
+            "--line_freqs: expected numeric frequencies "
+            "separated by spaces or commas"
+        )
     for kind in ("eog", "ecg", "erm", "raw", "bcglike"):
         flag = f"num_proj_{kind}"
         values = getattr(args, flag)
