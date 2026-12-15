@@ -434,17 +434,24 @@ def find_erm(root_dir: str,
 
 
 def _already_has_sss(r: mne.io.BaseRaw) -> bool:
-    """Return True if Maxwell/SSS/tSSS has already been applied to this Raw."""
+    """Return True when processing history contains non-empty SSS metadata."""
     try:
-        ph = r.info.get("proc_history", [])
+        history = r.info.get("proc_history", [])
     except Exception:
-        ph = []
-    if not ph:
-        return False
-    # MNE stores Maxwell filtering provenance in proc_history entries (typically under 'max_info')
-    for entry in ph:
-        if isinstance(entry, dict) and ("max_info" in entry):
+        history = []
+
+    for entry in history or []:
+        if not isinstance(entry, dict):
+            continue
+
+        max_info = entry.get("max_info")
+        if not isinstance(max_info, dict):
+            continue
+
+        sss_info = max_info.get("sss_info")
+        if isinstance(sss_info, dict) and sss_info:
             return True
+
     return False
 
 
