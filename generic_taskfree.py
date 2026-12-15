@@ -619,6 +619,7 @@ def preprocess_subject(
     montages_dir: str | None = None,
     calibration_file: str = "sss_cal.dat",
     crosstalk_file: str = "ct_sparse.fif",
+    movement_compensation: bool = True,
 ):
     """
     Generic preprocessing pipeline for MEGIN/CTF resting-state data:
@@ -754,6 +755,16 @@ def preprocess_subject(
 
     input_state = _classify_loaded_input(path2raw, raw, "MEG input")
     erm_input_state = _classify_loaded_input(path2raw_erm, raw_erm, "ERM input")
+    if (
+        system_upper == "MEGIN"
+        and not movement_compensation
+        and input_state == "tsss_mc"
+    ):
+        raise ValueError(
+            "--no_movement_compensation requires an original or "
+            "non-movement-compensated input. The selected input is "
+            "already movement-compensated; provide the original with --in_file."
+        )
     print(f"→ MEG input state: {input_state}")
     print(f"→ ERM input state: {erm_input_state}")
     if (
@@ -783,7 +794,12 @@ def preprocess_subject(
 
     # ---- Head movement, head position, and pre-tSSS PSD ----
     head_pos = None
-    if system_upper == "MEGIN" and input_state == "raw":
+    if system_upper == "MEGIN" and not movement_compensation:
+        print(
+            "→ Movement compensation disabled; skipping cHPI estimation, "
+            "head-position files and head-movement report."
+        )
+    elif system_upper == "MEGIN" and input_state == "raw":
         try:
             print("→ Adding head movement report:")
             preprocessing.compute_head_movement_report(
@@ -814,6 +830,19 @@ def preprocess_subject(
         else:
             print(f"→ Computing head position and saving it to: {head_pos_path}")
             head_pos = preprocessing.compute_head_position(raw)
+
+        if (
+            head_pos is None
+            or head_pos.ndim != 2
+            or head_pos.shape[1] != 10
+            or head_pos.shape[0] == 0
+            or not np.isfinite(head_pos).all()
+        ):
+            raise ValueError(
+                "No valid head positions available. Inspect cHPI data or "
+                "explicitly use --no_movement_compensation."
+            )
+        if existing_head_pos_path is None:
             mne.chpi.write_head_pos(head_pos_path, head_pos)
 
     elif system_upper == "MEGIN":
@@ -874,13 +903,17 @@ def preprocess_subject(
     tsss_mc_raw_path = str(Path(path2raw).with_suffix("")) + "_tsss_mc.fif"
     tsss_erm_path = str(Path(path2raw_erm).with_suffix("")) + "_tsss.fif"
     tsss_mc_erm_path = str(Path(path2raw_erm).with_suffix("")) + "_tsss_mc.fif"
+    target_tsss_raw_path = (
+        tsss_mc_raw_path if movement_compensation else tsss_raw_path
+    )
 
     existing_tsss_raw_path = None
-    if input_state == "raw" and not overwrite:
-        existing_tsss_raw_path = next(
-            (path for path in (tsss_mc_raw_path, tsss_raw_path) if os.path.exists(path)),
-            None,
-        )
+    if (
+        input_state == "raw"
+        and not overwrite
+        and os.path.exists(target_tsss_raw_path)
+    ):
+        existing_tsss_raw_path = target_tsss_raw_path
 
     existing_tsss_erm_path = None
     if erm_input_state == "raw" and not overwrite:
@@ -937,17 +970,27 @@ def preprocess_subject(
                 raw = mne.io.read_raw_fif(existing_tsss_raw_path, preload=True, allow_maxshield=True)
                 selected_tsss_raw_path = existing_tsss_raw_path
             else:
-                print("→ Applying tSSS with movement compensation to resting data...")
-                raw = preprocessing.max_filter(
+                calibration_path = calibration if os.path.exists(calibration) else None
+                crosstalk_path = cross_talk if os.path.exists(cross_talk) else None
+                raw = preprocessing.mark_bad_channels(
+                    raw,
+                    calibration=calibration_path,
+                    cross_talk=crosstalk_path,
+                )
+                mode = "with" if movement_compensation else "without"
+                print(f"→ Applying tSSS {mode} movement compensation to resting data...")
+                raw = mne.preprocessing.maxwell_filter(
                     raw,
                     extended_proj=extended_proj,
-                    calibration=calibration if os.path.exists(calibration) else None,
-                    cross_talk=cross_talk if os.path.exists(cross_talk) else None,
+                    calibration=calibration_path,
+                    cross_talk=crosstalk_path,
                     st_duration=st_duration,
-                    head_pos=head_pos,
+                    head_pos=head_pos if movement_compensation else None,
+                    coord_frame="head",
+                    verbose="ERROR",
                 )
-                raw.save(tsss_mc_raw_path, overwrite=True)
-                selected_tsss_raw_path = tsss_mc_raw_path
+                raw.save(target_tsss_raw_path, overwrite=True)
+                selected_tsss_raw_path = target_tsss_raw_path
 
             # ---------- ERM ----------
             if erm_input_state != "raw":
@@ -1878,6 +1921,14 @@ def _parse_args():
     p.add_argument("--crosstalk_file", type=str, default="ct_sparse.fif",
                    help="Crosstalk filename inside --tsss_dir (default: ct_sparse.fif).",)
     p.add_argument("--st_duration", type=float, default=10.0)
+    p.add_argument(
+        "--no_movement_compensation",
+        dest="movement_compensation",
+        action="store_false",
+        default=True,
+        help=("Disable movement compensation and cHPI estimation; "
+              "keep tSSS and automatic bad-channel detection."),
+    )
     p.add_argument("--sss_erm_st_duration", type=float, default=None)
     p.add_argument("--l_freq", type=float, default=0.5)
     p.add_argument("--h_freq", type=float, default=200.0)
@@ -2052,6 +2103,7 @@ if __name__ == "__main__":
         system=args.system,
         json=args.json,
         overwrite=args.overwrite,
+        movement_compensation=args.movement_compensation,
     )
 
     # ---- Save preprocessing hyperparameters ----
