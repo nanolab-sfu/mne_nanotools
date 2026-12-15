@@ -1738,8 +1738,14 @@ def preprocess_subject(
                 filters.save(kernel_path, overwrite=True)
                 print(f"→ Beamformer kernel saved at {kernel_path}")
 
-                stc = mne.beamformer.apply_lcmv_raw(raw, filters,
-                                                    start=start, stop=stop)
+                raw_for_lcmv = raw.copy().pick(filters["ch_names"])
+                stc = mne.beamformer.apply_lcmv_raw(
+                    raw_for_lcmv,
+                    filters,
+                    start=start,
+                    stop=stop,
+                )
+                del raw_for_lcmv
 
                 if np.iscomplexobj(stc.data):
                     real_max = np.max(np.abs(stc.data.real))
