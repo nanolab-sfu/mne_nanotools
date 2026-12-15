@@ -31,7 +31,7 @@ def read_data(fname):
     # Detect file type
     if fname.endswith('.fif'):
         print(f"→ Reading FIF file: {fname}")
-        raw = mne.io.read_raw_fif(fname, preload=True)
+        raw = mne.io.read_raw_fif(fname, preload=True, allow_maxshield=True)
     elif fname.endswith('.ds') and os.path.isdir(fname):
         print(f"→ Reading CTF .ds directory: {fname}")
         raw = mne.io.read_raw_ctf(fname, system_clock='ignore', preload=True)

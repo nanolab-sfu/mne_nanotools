@@ -1493,13 +1493,14 @@ def preprocess_subject(
 
         #note = f"Distance: {mean_distance_mm:.2f} +- {std_distance_mm:.2f} mm"
 
+        fiducials_path = Path(fs_dir) / fs_subject / "bem" / f"{fs_subject}-fiducials.fif"
         report.add_trans(
             trans=trans_path,
             info=raw.info,
             subject=fs_subject,
             subjects_dir=fs_dir,
             plot_kwargs=dict(surfaces='head-dense',
-            mri_fiducials=True, meg={"helmet": 0.1, "sensors": 0.1, "ref": 1}),
+            mri_fiducials=fiducials_path.is_file(), meg={"helmet": 0.1, "sensors": 0.1, "ref": 1}),
             title='Coregistration',
             alpha=1
         )
